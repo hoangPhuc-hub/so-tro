@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1f7a4d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="./app.webmanifest">
+  <link rel="apple-touch-icon" href="./apple-touch-icon-180.png">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./style.css">
+  <title>Sổ Trọ</title>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand"><img alt="" src="./icon-192.png" width="30" height="30"><span>Sổ Trọ</span></div>
+        <span class="month-chip" id="month-chip"></span>
+      </div>
+    </header>
+
+    <div id="demo-banner" class="demo-banner" hidden>
+      <span>Đang dùng dữ liệu mẫu</span>
+      <button id="demo-clear" class="btn ghost sm" type="button">Xoá dữ liệu mẫu</button>
+    </div>
+
+    <main id="view" class="view"></main>
+
+    <nav class="tabbar" aria-label="Điều hướng chính">
+      <a href="#/" data-tab="home" data-icon="home"><span>Phòng</span></a>
+      <a href="#/debts" data-tab="debts" data-icon="wallet"><span>Công nợ</span></a>
+      <a href="#/settings" data-tab="settings" data-icon="gear"><span>Cài đặt</span></a>
+    </nav>
+  </div>
+
+  <div id="toast-root" aria-live="polite"></div>
+
+  <script defer src="./vendor/tesseract.min.js"></script>
+  <script defer src="./vendor/qrcode.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
