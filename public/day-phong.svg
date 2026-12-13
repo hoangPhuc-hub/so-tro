@@ -1,0 +1,240 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 320" role="img" aria-label="Dãy nhà trọ nhiều tầng dưới hoàng hôn">
+  <!-- mặt trời ochre + chim + mây kẻ -->
+  <circle cx="452" cy="86" r="46" fill="#f0a35e"/>
+  <circle cx="452" cy="86" r="34" fill="#f6c084"/>
+  <g stroke="#f9deac" stroke-width="2.4" fill="none" stroke-linecap="round">
+    <path d="M96 62 q7 -7 14 0 q7 -7 14 0"/>
+    <path d="M150 40 q6 -6 12 0 q6 -6 12 0"/>
+    <path d="M330 52 q6 -6 12 0 q6 -6 12 0"/>
+  </g>
+  <g stroke="#c9b18c" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.9">
+    <path d="M60 108 h46"/>
+    <path d="M70 118 h30"/>
+    <path d="M392 132 h52"/>
+    <path d="M404 142 h34"/>
+  </g>
+
+  <!-- bóng nhà đổ xuống nền -->
+  <g fill="#d9c6a4" opacity="0.85">
+    <rect x="52" y="296" width="134" height="10" rx="3"/>
+    <rect x="208" y="296" width="124" height="10" rx="3"/>
+    <rect x="348" y="296" width="140" height="10" rx="3"/>
+  </g>
+
+  <!-- ===== NHÀ 1 (trái, cao 4 tầng, vữa kem) ===== -->
+  <g>
+    <rect x="58" y="118" width="120" height="182" fill="#f4e3c2"/>
+    <rect x="58" y="118" width="120" height="8" fill="#e6cfa4"/>
+    <!-- mái hiên nhỏ -->
+    <rect x="50" y="106" width="136" height="14" rx="3" fill="#8a5a34"/>
+    <rect x="50" y="106" width="136" height="5" rx="2.5" fill="#a06a3f"/>
+    <!-- tầng 4: 2 cửa sổ + ban công -->
+    <g>
+      <rect x="70" y="132" width="30" height="34" rx="2" fill="#bfe3dd"/>
+      <rect x="70" y="132" width="30" height="34" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+      <rect x="118" y="132" width="30" height="34" rx="2" fill="#bfe3dd"/>
+      <rect x="118" y="132" width="30" height="34" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+      <rect x="106" y="128" width="6" height="42" fill="#2b7f78"/>
+      <!-- lan can ban công -->
+      <rect x="66" y="172" width="82" height="6" fill="#39424a"/>
+      <g stroke="#39424a" stroke-width="2.4">
+        <line x1="72" y1="178" x2="72" y2="192"/>
+        <line x1="82" y1="178" x2="82" y2="192"/>
+        <line x1="92" y1="178" x2="92" y2="192"/>
+        <line x1="102" y1="178" x2="102" y2="192"/>
+        <line x1="112" y1="178" x2="112" y2="192"/>
+        <line x1="122" y1="178" x2="122" y2="192"/>
+        <line x1="132" y1="178" x2="132" y2="192"/>
+        <line x1="140" y1="178" x2="140" y2="192"/>
+      </g>
+      <rect x="64" y="192" width="86" height="6" fill="#39424a"/>
+    </g>
+    <!-- tầng 3 -->
+    <g>
+      <rect x="70" y="208" width="30" height="34" rx="2" fill="#bfe3dd"/>
+      <rect x="70" y="208" width="30" height="34" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+      <rect x="118" y="208" width="30" height="34" rx="2" fill="#bfe3dd"/>
+      <rect x="118" y="208" width="30" height="34" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+      <rect x="106" y="204" width="6" height="42" fill="#2b7f78"/>
+    </g>
+    <!-- tầng 2: cửa sổ lớn + chậu cây -->
+    <g>
+      <rect x="66" y="284" width="88" height="16" rx="3" fill="#37a49b"/>
+      <g fill="#fff4d6">
+        <rect x="70" y="284" width="10" height="16"/>
+        <rect x="90" y="284" width="10" height="16"/>
+        <rect x="110" y="284" width="10" height="16"/>
+        <rect x="130" y="284" width="10" height="16"/>
+      </g>
+      <rect x="66" y="252" width="34" height="32" rx="2" fill="#bfe3dd"/>
+      <rect x="66" y="252" width="34" height="32" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+      <rect x="112" y="252" width="34" height="32" rx="2" fill="#bfe3dd"/>
+      <rect x="112" y="252" width="34" height="32" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+      <!-- chậu cây ban công -->
+      <rect x="156" y="270" width="14" height="12" rx="2" fill="#a06a3f"/>
+      <circle cx="163" cy="266" r="8" fill="#6f9e5a"/>
+      <circle cx="157" cy="270" r="5" fill="#557f47"/>
+      <circle cx="169" cy="270" r="5" fill="#7fae66"/>
+    </g>
+    <!-- tầng trệt: cửa riêng màu đất nung + cửa sổ nhỏ -->
+    <rect x="66" y="228" width="34" height="32" rx="2" fill="#bfe3dd"/>
+    <rect x="66" y="228" width="34" height="32" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+    <rect x="116" y="228" width="40" height="72" rx="3" fill="#c96f4a"/>
+    <rect x="122" y="234" width="28" height="30" rx="2" fill="#e8a37f"/>
+    <circle cx="150" cy="272" r="2.6" fill="#7a3b1e"/>
+    <rect x="64" y="224" width="92" height="6" fill="#39424a"/>
+    <!-- bồn hoa dưới cửa sổ -->
+    <rect x="160" y="266" width="14" height="12" rx="2" fill="#a06a3f"/>
+    <circle cx="167" cy="262" r="8" fill="#6f9e5a"/>
+    <circle cx="161" cy="266" r="5" fill="#557f47"/>
+    <circle cx="173" cy="266" r="5" fill="#7fae66"/>
+  </g>
+
+  <!-- ===== CÂY ĐƯỜNG giữa nhà 1 và 2 ===== -->
+  <g>
+    <rect x="188" y="238" width="10" height="62" rx="3" fill="#7a5a3a"/>
+    <circle cx="193" cy="222" r="26" fill="#6f9e5a"/>
+    <circle cx="176" cy="236" r="17" fill="#7fae66"/>
+    <circle cx="210" cy="236" r="17" fill="#557f47"/>
+    <circle cx="193" cy="206" r="15" fill="#8ab877"/>
+  </g>
+
+  <!-- ===== NHÀ 2 (giữa, 3 tầng, vữa đào) ===== -->
+  <g>
+    <rect x="216" y="152" width="108" height="148" fill="#f2c9a0"/>
+    <rect x="216" y="152" width="108" height="7" fill="#e0ab7c"/>
+    <rect x="210" y="140" width="120" height="13" rx="3" fill="#7d4a2c"/>
+    <!-- tầng 3 -->
+    <g>
+      <rect x="228" y="164" width="36" height="32" rx="2" fill="#bfe3dd"/>
+      <rect x="228" y="164" width="36" height="32" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+      <rect x="272" y="164" width="36" height="32" rx="2" fill="#bfe3dd"/>
+      <rect x="272" y="164" width="36" height="32" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+      <!-- ban công nhỏ -->
+      <rect x="224" y="202" width="88" height="5" fill="#39424a"/>
+      <g stroke="#39424a" stroke-width="2.2">
+        <line x1="230" y1="207" x2="230" y2="218"/>
+        <line x1="242" y1="207" x2="242" y2="218"/>
+        <line x1="254" y1="207" x2="254" y2="218"/>
+        <line x1="266" y1="207" x2="266" y2="218"/>
+        <line x1="278" y1="207" x2="278" y2="218"/>
+        <line x1="290" y1="207" x2="290" y2="218"/>
+        <line x1="302" y1="207" x2="302" y2="218"/>
+      </g>
+      <rect x="222" y="218" width="92" height="5" fill="#39424a"/>
+    </g>
+    <!-- tầng 2 -->
+    <g>
+      <rect x="228" y="230" width="36" height="32" rx="2" fill="#bfe3dd"/>
+      <rect x="228" y="230" width="36" height="32" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+      <rect x="272" y="230" width="36" height="32" rx="2" fill="#bfe3dd"/>
+      <rect x="272" y="230" width="36" height="32" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+    </g>
+    <!-- tầng trệt: mái hiên sọc + cửa -->
+    <g>
+      <rect x="222" y="276" width="80" height="18" rx="3" fill="#37a49b"/>
+      <g fill="#fff4d6">
+        <rect x="226" y="276" width="8" height="18"/>
+        <rect x="242" y="276" width="8" height="18"/>
+        <rect x="258" y="276" width="8" height="18"/>
+        <rect x="274" y="276" width="8" height="18"/>
+        <rect x="290" y="276" width="8" height="18"/>
+      </g>
+      <rect x="230" y="262" width="32" height="38" rx="2" fill="#bfe3dd"/>
+      <rect x="230" y="262" width="32" height="38" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+      <rect x="278" y="246" width="36" height="54" rx="3" fill="#3e7d74"/>
+      <rect x="283" y="252" width="26" height="26" rx="2" fill="#9fd4cd"/>
+      <circle cx="309" cy="278" r="2.6" fill="#1d4a44"/>
+      <rect x="226" y="242" width="88" height="5" fill="#39424a"/>
+    </g>
+  </g>
+
+  <!-- ===== NHÀ 3 (phải, cao nhất, vữa bơ) ===== -->
+  <g>
+    <rect x="356" y="104" width="126" height="196" fill="#f7ecd4"/>
+    <rect x="356" y="104" width="126" height="7" fill="#e8d3a8"/>
+    <rect x="350" y="92" width="138" height="13" rx="3" fill="#6b4423"/>
+    <!-- tầng 5 -->
+    <g>
+      <rect x="368" y="118" width="34" height="30" rx="2" fill="#bfe3dd"/>
+      <rect x="368" y="118" width="34" height="30" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+      <rect x="410" y="118" width="34" height="30" rx="2" fill="#bfe3dd"/>
+      <rect x="410" y="118" width="34" height="30" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+      <rect x="452" y="118" width="22" height="30" rx="2" fill="#bfe3dd"/>
+      <rect x="452" y="118" width="22" height="30" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+    </g>
+    <!-- tầng 4 + ban công -->
+    <g>
+      <rect x="368" y="156" width="34" height="30" rx="2" fill="#bfe3dd"/>
+      <rect x="368" y="156" width="34" height="30" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+      <rect x="452" y="156" width="22" height="30" rx="2" fill="#bfe3dd"/>
+      <rect x="452" y="156" width="22" height="30" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+      <rect x="364" y="192" width="114" height="5" fill="#39424a"/>
+      <g stroke="#39424a" stroke-width="2.2">
+        <line x1="370" y1="197" x2="370" y2="208"/>
+        <line x1="382" y1="197" x2="382" y2="208"/>
+        <line x1="394" y1="197" x2="394" y2="208"/>
+        <line x1="406" y1="197" x2="406" y2="208"/>
+        <line x1="418" y1="197" x2="418" y2="208"/>
+        <line x1="430" y1="197" x2="430" y2="208"/>
+        <line x1="442" y1="197" x2="442" y2="208"/>
+        <line x1="454" y1="197" x2="454" y2="208"/>
+        <line x1="466" y1="197" x2="466" y2="208"/>
+      </g>
+      <rect x="362" y="208" width="118" height="5" fill="#39424a"/>
+      <rect x="400" y="170" width="34" height="22" rx="2" fill="#bfe3dd"/>
+      <rect x="400" y="170" width="34" height="22" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+    </g>
+    <!-- tầng 3 -->
+    <g>
+      <rect x="368" y="216" width="34" height="30" rx="2" fill="#bfe3dd"/>
+      <rect x="368" y="216" width="34" height="30" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+      <rect x="452" y="216" width="22" height="30" rx="2" fill="#bfe3dd"/>
+      <rect x="452" y="216" width="22" height="30" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+    </g>
+    <!-- tầng 2 -->
+    <g>
+      <rect x="368" y="254" width="34" height="30" rx="2" fill="#bfe3dd"/>
+      <rect x="368" y="254" width="34" height="30" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+      <rect x="452" y="254" width="22" height="30" rx="2" fill="#bfe3dd"/>
+      <rect x="452" y="254" width="22" height="30" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+      <rect x="400" y="246" width="36" height="44" rx="3" fill="#b5651d"/>
+      <rect x="405" y="252" width="26" height="22" rx="2" fill="#e0a05e"/>
+      <circle cx="431" cy="272" r="2.6" fill="#6e3410"/>
+    </g>
+    <!-- tầng trệt: cửa + mái hiên -->
+    <g>
+      <rect x="452" y="288" width="26" height="12" rx="2" fill="#bfe3dd"/>
+      <rect x="452" y="288" width="26" height="12" rx="2" fill="none" stroke="#2b7f78" stroke-width="2.6"/>
+      <rect x="368" y="288" width="70" height="14" rx="3" fill="#37a49b"/>
+      <g fill="#fff4d6">
+        <rect x="371" y="288" width="7" height="14"/>
+        <rect x="384" y="288" width="7" height="14"/>
+        <rect x="397" y="288" width="7" height="14"/>
+        <rect x="410" y="288" width="7" height="14"/>
+        <rect x="423" y="288" width="7" height="14"/>
+      </g>
+      <rect x="376" y="264" width="36" height="36" rx="2" fill="#bfe3dd"/>
+      <rect x="376" y="264" width="36" height="36" rx="2" fill="none" stroke="#2b7f78" stroke-width="3"/>
+      <rect x="420" y="252" width="38" height="48" rx="3" fill="#3e7d74"/>
+      <rect x="425" y="258" width="28" height="24" rx="2" fill="#9fd4cd"/>
+      <circle cx="452" cy="282" r="2.6" fill="#1d4a44"/>
+      <rect x="364" y="248" width="86" height="5" fill="#39424a"/>
+      <!-- chậu cây hai bên cửa -->
+      <rect x="462" y="272" width="14" height="12" rx="2" fill="#a06a3f"/>
+      <circle cx="469" cy="268" r="8" fill="#6f9e5a"/>
+      <circle cx="463" cy="272" r="5" fill="#557f47"/>
+      <circle cx="475" cy="272" r="5" fill="#7fae66"/>
+      <rect x="352" y="276" width="14" height="12" rx="2" fill="#a06a3f"/>
+      <circle cx="359" cy="272" r="8" fill="#6f9e5a"/>
+      <circle cx="353" cy="276" r="5" fill="#557f47"/>
+      <circle cx="365" cy="276" r="5" fill="#7fae66"/>
+    </g>
+  </g>
+
+  <!-- tường thấp tiền cảnh + bóng đổ mềm -->
+  <g>
+    <path d="M0 300H560V320H58Z" fill="#e6d7bd"/>
+    <path d="M0 300H560V305H15Z" fill="#cdb894"/>
+  </g>
+</svg>

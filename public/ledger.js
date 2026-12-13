@@ -173,6 +173,7 @@ export function issueInvoice(state, roomId, month, index, now) {
     payments: []
   };
   invoice.tenantName = room.tenant.name;
+  invoice.electricityRate = room.electricityRate;   // chốt đơn giá lúc lập phiếu
   invoice.prevIndex = prev;
   invoice.index = index;
   invoice.usage = usage;
@@ -207,7 +208,7 @@ export function roomOutstanding(state, roomId) {
 }
 
 export function collect(state, roomId, amount, method, now) {
-  roomOf(state, roomId);
+  const room = roomOf(state, roomId);
   if (!Number.isInteger(amount) || amount <= 0) throw new Error('Số tiền không hợp lệ.');
   const outstanding = roomOutstanding(state, roomId);
   if (amount > outstanding) throw new Error('Số tiền lớn hơn số còn nợ.');
@@ -222,11 +223,36 @@ export function collect(state, roomId, amount, method, now) {
   for (const inv of unpaid) {
     if (left <= 0) break;
     const part = Math.min(left, remaining(inv));
-    inv.payments.push({id: uid('pmt'), batchId, amount: part, method, at});
+    // Mỗi phần của cùng lần thu lưu chung số dư phòng ngay sau lần thu.
+    inv.payments.push({id: uid('pmt'), batchId, amount: part, method, at,
+      balanceAfter: outstanding - amount, roomCode: room.code});
     allocations.push({invoiceId: inv.id, amount: part});
     left -= part;
   }
   return {batchId, amount, method, at, allocations};
+}
+
+export function receiptForBatch(state, batchId) {
+  const parts = state.invoices
+    .flatMap(inv => inv.payments.filter(p => p.batchId === batchId)
+      .map(p => ({inv, p})))
+    .sort((a, b) => a.inv.month - b.inv.month);
+  if (!batchId || !parts.length) throw new Error('Không tìm thấy lần thu.');
+  const {inv, p} = parts[0];
+  if (parts.some(x => x.inv.roomId !== inv.roomId
+      || x.p.method !== p.method || x.p.at !== p.at)) {
+    throw new Error('Dữ liệu lần thu không khớp.');
+  }
+  return {
+    batchId,
+    roomId: inv.roomId,
+    roomCode: p.roomCode ?? roomOf(state, inv.roomId).code,
+    at: p.at,
+    method: p.method,
+    amount: parts.reduce((n, x) => n + x.p.amount, 0),
+    balanceAfter: p.balanceAfter ?? null,
+    allocations: parts.map(({inv, p}) => ({invoiceId: inv.id, amount: p.amount}))
+  };
 }
 
 export function voidBatch(state, batchId) {

@@ -13,6 +13,14 @@ const money = v => fmt.format(v) + ' đ';
 const idx = v => fmt3.format(v);
 const today = () => L.vnDate(new Date());
 const currentMonth = () => L.monthKey(new Date());
+// Bỏ dấu tiếng Việt để tìm kiếm/đối chiếu không cần gõ đúng dấu.
+const fold = s => String(s ?? '').normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .replace(/đ/g, 'd').replace(/Đ/g, 'D');
+const cloneState = s => {
+  try { return structuredClone(s); }
+  catch { return JSON.parse(JSON.stringify(s)); }
+};
 
 let state = S.load();
 try { navigator.storage?.persist?.(); } catch {}
@@ -28,6 +36,9 @@ let lastBatchInvoiceId = null;
 let photoURL = null;
 let objectURLs = [];
 let renderToken = 0;
+let ledgerDlg = null;
+let pendingLedgerSheet = null;
+let lastRouteKey = null;
 
 const STATUS = {
   vacant: 'Trống', pending: 'Chưa ghi điện', overdue: 'Quá hạn',
@@ -53,7 +64,10 @@ const ICONS = {
   download: svg`<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>`,
   upload: svg`<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>`,
   trash: svg`<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>`,
-  search: svg`<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>`
+  search: svg`<circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>`,
+  key: svg`<path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>`,
+  eye: svg`<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>`,
+  fileText: svg`<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>`
 };
 
 function icon(name, cls = 'sm') {
@@ -205,27 +219,39 @@ function cardHead(iconName, title, helper) {
 // ---------- views ----------
 
 function renderFirstRun() {
-  const sheet = el('section', 'card');
-  const hero = el('div', 'empty-hero');
-  const bigIc = el('span', 'big-ic');
-  bigIc.innerHTML = ICONS.home;
-  hero.append(bigIc, el('h1', null, 'Bắt đầu với dãy phòng của bạn'),
-    el('p', null, 'Nhập số phòng và đơn giá mặc định. Có thể sửa từng phòng sau.'));
-  sheet.append(hero);
+  const wrap = el('div', 'setup-wrap');
+
+  // Panel chào mừng: nền petrol đậm + tranh dãy nhà, illustration phủ nửa dưới.
+  const art = el('div', 'setup-art');
+  const copy = el('div', 'setup-copy');
+  copy.append(el('h1', null, 'Sổ trọ của bạn'),
+    el('p', null, 'Từ chỉ số điện đến biên nhận tiền mặt.'));
+  art.append(copy);
+  const scene = el('img', 'setup-img');
+  scene.src = './day-phong.svg';
+  scene.alt = '';
+  scene.setAttribute('aria-hidden', 'true');
+  art.append(scene);
+  wrap.append(art);
+
+  const sheet = el('section', 'card setup-form');
+  sheet.append(el('h2', null, 'Thiết lập dãy phòng'),
+    el('p', 'sub', 'Nhập số phòng và đơn giá mặc định. Có thể sửa từng phòng sau.'));
   const count = numInput(25);
   const prefix = textInput('P', {maxLength: 6});
   const d = state.settings.defaults;
   const rent = numInput(d.rent), rate = numInput(d.electricityRate, '0.01'),
     water = numInput(d.water), wifi = numInput(d.wifi), trash = numInput(d.trash);
-  sheet.append(field('Số phòng (1–200)', count), field('Tiền tố mã phòng', prefix));
+  const top = el('div', 'grid-2');
+  top.append(field('Số phòng (1–200)', count), field('Tiền tố mã phòng', prefix));
+  sheet.append(top);
   const grid = el('div', 'grid-2');
   grid.append(field('Tiền phòng', rent), field('Giá điện /số', rate),
     field('Nước', water), field('Wi-Fi', wifi), field('Rác', trash));
   sheet.append(grid);
   const err = el('p', 'feedback error');
   err.hidden = true;
-  const row = el('div', 'btn-row');
-  row.append(btn('Tạo phòng', 'primary', () => {
+  const create = btn('Tạo phòng', 'primary block', () => {
     const n = intOf(count);
     const p = prefix.value.trim() || 'P';
     if (n < 1 || n > 200) { err.textContent = 'Số phòng phải từ 1 đến 200.'; err.hidden = false; return; }
@@ -236,58 +262,80 @@ function renderFirstRun() {
     for (let i = 1; i <= n; i++) L.addRoom(state, {code: p + i, baseline: 0}, new Date());
     persist();
     render();
-  }));
-  sheet.append(row);
-  const row2 = el('div', 'btn-row');
-  row2.append(btn('Xem thử với dữ liệu mẫu', 'secondary', () => {
+  });
+  const demo = btn('Xem thử với dữ liệu mẫu', 'secondary block', () => {
     L.seedDemo(state, new Date());
     persist();
     render();
-  }));
-  sheet.append(row2, err);
-  view.append(sheet);
+  });
+  demo.style.marginTop = '10px';
+  sheet.append(create, demo, err);
+  wrap.append(sheet);
+  view.append(wrap);
 }
 
 function renderHome(m, t) {
   if (!state.rooms.length) return renderFirstRun();
   const sum = L.monthSummary(state, m, t);
-  const hero = el('section', 'hero');
-  hero.append(el('div', 'lbl', 'Còn phải thu'));
-  hero.append(el('div', 'amt', money(sum.outstanding)));
-  if (sum.billed > 0) {
-    const prog = el('div', 'prog');
-    const fill = el('i');
-    fill.style.width = Math.min(100, Math.round(sum.collected / sum.billed * 100)) + '%';
-    prog.append(fill);
-    hero.append(prog, el('div', 'cap', `Đã thu ${money(sum.collected)} / ${money(sum.billed)} tháng này`));
+
+  // Bảng cân đối: nợ toàn kỳ + tách tiền mặt/chuyển khoản trong tháng.
+  const hero = el('section', 'hero2');
+  const copy = el('div', 'hero-copy');
+  copy.append(el('div', 'lbl', 'Còn phải thu các kỳ'));
+  copy.append(el('div', 'amt', money(sum.outstanding)));
+  const art = el('div', 'hero-art');
+  const scene = el('img');
+  scene.src = './day-phong.svg';
+  scene.alt = '';
+  scene.setAttribute('aria-hidden', 'true');
+  art.append(scene);
+  const facts = el('div', 'hero-facts');
+  for (const [iconName, lbl, val] of [
+    ['cash', 'Thu tiền mặt', sum.cash],
+    ['wallet', 'Thu chuyển khoản', sum.transfer]
+  ]) {
+    const f = el('div', 'hero-fact');
+    const badge = el('span', 'ic-badge');
+    badge.innerHTML = ICONS[iconName];
+    const txt = el('div');
+    txt.append(el('div', 'hf-lbl', lbl), el('div', 'hf-val', money(val)));
+    f.append(badge, txt);
+    facts.append(f);
   }
+  hero.append(copy, art, facts);
   view.append(hero);
 
   const statuses = state.rooms.map(r => L.roomStatus(state, r, m, t));
+  const occupied = state.rooms.filter(r => r.tenant).length;
   const counts = {
     all: state.rooms.length,
     pending: statuses.filter(s => s === 'pending').length,
     unpaid: state.rooms.filter(r => L.roomOutstanding(state, r.id) > 0).length,
+    paid: statuses.filter(s => s === 'paid').length,
     overdue: statuses.filter(s => s === 'overdue').length,
     vacant: statuses.filter(s => s === 'vacant').length
   };
-  const tiles = el('div', 'tiles');
-  const stats = [
-    [counts.all, 'Tổng phòng'],
-    [state.rooms.filter(r => r.tenant).length, 'Đang ở'],
-    [counts.pending, 'Chưa ghi điện'],
-    [counts.unpaid, 'Chưa thu']
-  ];
-  for (const [v, label] of stats) {
-    const cell = el('div', 'tile');
-    cell.append(el('strong', null, String(v)), el('span', null, label));
-    tiles.append(cell);
-  }
-  view.append(tiles);
+
+  const head = el('div', 'rooms-head');
+  const headLeft = el('div');
+  headLeft.append(el('h2', null, 'Danh sách phòng'),
+    el('span', 'rooms-count', `${occupied}/${state.rooms.length} phòng đang ở`));
+  head.append(headLeft);
+
+  const box = el('div', 'searchbox rooms-search');
+  box.append(icon('search'));
+  const search = document.createElement('input');
+  search.type = 'search';
+  search.placeholder = 'Tìm phòng hoặc tên khách';
+  search.setAttribute('aria-label', 'Tìm phòng hoặc tên khách');
+  search.value = query;
+  box.append(search);
+  head.append(box);
+  view.append(head);
 
   const chips = el('div', 'chips');
   const defs = [['all', 'Tất cả'], ['pending', 'Chưa ghi điện'], ['unpaid', 'Chưa thu'],
-    ['overdue', 'Quá hạn'], ['vacant', 'Trống']];
+    ['paid', 'Đã thu'], ['overdue', 'Quá hạn'], ['vacant', 'Trống']];
   for (const [key, label] of defs) {
     const c = el('button', 'chip', `${label} ${counts[key]}`);
     c.type = 'button';
@@ -297,23 +345,16 @@ function renderHome(m, t) {
   }
   view.append(chips);
 
-  const box = el('div', 'searchbox');
-  box.append(icon('search'));
-  const search = document.createElement('input');
-  search.type = 'search';
-  search.placeholder = 'Tìm số phòng';
-  search.setAttribute('aria-label', 'Tìm số phòng');
-  search.value = query;
-  box.append(search);
-  view.append(box);
-
   const listWrap = el('div', 'rooms');
   view.append(listWrap);
+  const emptyNote = el('p', 'center-note', 'Không tìm thấy phòng.');
+  emptyNote.hidden = true;
+  view.append(emptyNote);
   function refreshList() {
     listWrap.replaceChildren();
-    const q = query.trim().toUpperCase().replace(/\s+/g, '');
+    const q = fold(query.trim());
     const list = state.rooms.filter(room => {
-      if (q && !room.code.toUpperCase().includes(q)) return false;
+      if (q && !fold(room.code).includes(q) && !fold(room.tenant?.name).includes(q)) return false;
       if (filter === 'all') return true;
       if (filter === 'unpaid') return L.roomOutstanding(state, room.id) > 0;
       return L.roomStatus(state, room, m, t) === filter;
@@ -323,19 +364,28 @@ function renderHome(m, t) {
       const due = L.roomOutstanding(state, room.id);
       const card = el('button', 'room-card s-' + status);
       card.type = 'button';
-      const top = el('div', 'rc-top');
-      top.append(el('strong', null, room.code), pill(status));
-      card.append(top, el('div', 'rc-name', room.tenant ? room.tenant.name : 'Phòng trống'));
-      card.append(el('div', 'rc-amt' + (status === 'overdue' ? ' overdue' : ''),
-        due > 0 ? money(due) : ''));
+      const door = el('span', 'rc-door');
+      door.innerHTML = ICONS.key;
+      door.append(el('b', null, room.code));
+      const mid = el('span', 'rc-mid');
+      mid.append(el('span', 'rc-name' + (room.tenant ? '' : ' vacant'),
+        room.tenant ? room.tenant.name : 'Phòng trống'));
+      mid.append(pill(status));
+      const right = el('span', 'rc-right');
+      if (due > 0) {
+        right.append(el('span', 'rc-amt' + (status === 'overdue' ? ' overdue' : ''), money(due)));
+      }
+      const chev = icon('chevRight', 'sm rc-chev');
+      right.append(chev);
+      card.append(door, mid, right);
       card.addEventListener('click', () => go('/room/' + room.id));
       listWrap.append(card);
     }
-    if (!list.length) view.append(el('p', 'center-note', 'Không tìm thấy phòng.'));
+    emptyNote.hidden = list.length > 0;
+    emptyNote.textContent = q ? 'Không tìm thấy phòng phù hợp.' : 'Không có phòng trong mục này.';
   }
   search.addEventListener('input', () => {
     query = search.value;
-    view.querySelectorAll('.center-note').forEach(n => n.remove());
     refreshList();
   });
   refreshList();
@@ -530,6 +580,14 @@ function renderRoom(id, m, t) {
 
   const outstanding = L.roomOutstanding(state, room.id);
   if (outstanding > 0) {
+    // Nút tắt: một chạm tới ô thu tiền, không phải mở từng phiếu.
+    const latestUnpaid = state.invoices
+      .filter(i => i.roomId === room.id && L.remaining(i) > 0)
+      .sort((a, b) => b.month - a.month)[0];
+    const actions = el('div', 'btn-row cash-actions');
+    actions.append(btn('Xem cho khách', 'secondary', () => guestSheet(latestUnpaid), 'eye'),
+      btn('Thu tiền mặt', 'primary', () => collectDialog(room, latestUnpaid.id, {fromRoom: true}), 'cash'));
+    view.append(actions);
     const n = el('div', 'notice ' + (status === 'overdue' ? 'danger' : 'warn'));
     n.append(icon('alert'), el('span', null, `Phòng còn nợ ${money(outstanding)}.`));
     view.append(n);
@@ -596,7 +654,7 @@ function renderInvoice(id, t) {
   const head = el('div', 'page-head');
   const back = btn(null, 'ghost back-ic', () => go('/room/' + inv.roomId), 'chevLeft');
   back.setAttribute('aria-label', 'Về phòng');
-  head.append(back, el('h1', null, `Phiếu ${L.monthLabel(inv.month)}`));
+  head.append(back, el('h1', null, `${room.code} · ${L.monthLabel(inv.month)}`));
   view.append(head);
 
   const due = L.amountDue(state, inv);
@@ -612,15 +670,12 @@ function renderInvoice(id, t) {
       `Cần thu ${money(due)} · Hạn đóng ${ddmmyyyy(inv.dueDate)}.`));
     view.append(n);
   }
-  if (!state.settings.bank) {
-    const n = el('div', 'notice warn');
-    n.append(icon('alert'));
-    const span = el('span');
-    span.append('Chưa có tài khoản nhận tiền nên phiếu chưa có mã QR. ');
+  if (!state.settings.bank && due > 0) {
+    const n = el('p', 'small-note');
+    n.append('Chưa có tài khoản nhận tiền — phiếu chưa có mã QR. ');
     const a = el('a', null, 'Mở Cài đặt');
     a.href = '#/settings';
-    span.append(a);
-    n.append(span);
+    n.append(a);
     view.append(n);
   }
 
@@ -628,25 +683,31 @@ function renderInvoice(id, t) {
   const img = el('img', 'slip');
   img.alt = 'Ảnh phiếu thu';
   slipCard.append(img);
-  view.append(slipCard);
 
   const hint = el('p', 'feedback'); hint.hidden = true;
   const share = btn('Gửi Zalo', 'primary block', () => {
     if (slipBlob) shareBlob(slipBlob, slipFileName('invoice', room.code, inv.month), hint);
   }, 'share');
   share.disabled = true;
-  view.append(share);
 
-  const row = el('div', 'btn-row');
-  const collectBtn = btn('Thu tiền', 'secondary', () => collectDialog(room, inv.id), 'cash');
-  if (L.roomOutstanding(state, room.id) <= 0) collectBtn.disabled = true;
-  row.append(collectBtn);
-  const remind = btn('Nhắc qua Zalo', 'danger', () => {
-    if (reminderBlob) shareBlob(reminderBlob, slipFileName('reminder', room.code, inv.month), hint);
-  }, 'bell');
-  remind.disabled = true;
-  if (overdue) row.append(remind);
-  view.append(row, hint);
+  const row = el('div', 'btn-row cash-actions');
+  // Phiếu đã thu đủ thì không thu tiếp từ trang này — dùng lối tắt ở trang phòng.
+  const collectBtn = btn('Thu tiền', 'primary', () => collectDialog(room, inv.id), 'cash');
+  if (L.remaining(inv) <= 0 || L.roomOutstanding(state, room.id) <= 0) collectBtn.disabled = true;
+  const guestBtn = btn('Xem cho khách', 'secondary', () => guestSheet(inv), 'eye');
+  row.append(guestBtn, collectBtn);
+  view.append(row, slipCard, share);
+  let remind = null;
+  if (overdue) {
+    const row2 = el('div', 'btn-row');
+    remind = btn('Nhắc qua Zalo', 'danger', () => {
+      if (reminderBlob) shareBlob(reminderBlob, slipFileName('reminder', room.code, inv.month), hint);
+    }, 'bell');
+    remind.disabled = true;
+    row2.append(remind);
+    view.append(row2);
+  }
+  view.append(hint);
 
   renderSlip({kind: 'invoice', state, invoice: inv, today: t}).then(blob => {
     if (token !== renderToken) return;
@@ -668,32 +729,39 @@ function renderInvoice(id, t) {
   if (inv.payments.length) {
     const list = el('div', 'list');
     for (const p of inv.payments) {
-      const rowP = el('div', 'list-row');
+      const rowP = el('div', 'list-row payment-row');
       const badge = el('span', 'ic-badge' + (p.method === 'cash' ? '' : ' neutral'));
       badge.innerHTML = ICONS[p.method === 'cash' ? 'cash' : 'wallet'];
       const left = el('div');
       left.append(el('strong', null, p.method === 'cash' ? 'Tiền mặt' : 'Chuyển khoản'));
       left.append(el('div', 'muted', ddmmyyyy(L.vnDate(new Date(p.at)))));
-      const right = el('div', 'btn-row');
-      right.style.marginTop = '0';
-      right.style.flex = 'none';
-      right.style.alignItems = 'center';
-      right.append(el('span', 'money', money(p.amount)));
       const batchTotal = state.invoices
         .flatMap(i => i.payments)
         .filter(x => x.batchId === p.batchId)
         .reduce((s, x) => s + x.amount, 0);
-      const voidBtn = btn('Huỷ', 'ghost', async () => {
+      if (batchTotal > p.amount) {
+        left.append(el('div', 'muted', `Một phần của lần thu ${money(batchTotal)}`));
+      }
+      const right = el('div', 'pay-right');
+      right.append(el('span', 'money', money(p.amount)));
+      const acts = el('div', 'acts');
+      const viewBtn = btn('Xem biên nhận', 'ghost sm', () => showLedgerSheet(p.batchId), 'fileText');
+      const voidBtn = btn('Huỷ', 'ghost sm', async () => {
         if (!await confirmSheet({title: 'Huỷ lần thu', message: `Huỷ lần thu ${money(batchTotal)}? Số nợ sẽ được tính lại.`, okLabel: 'Huỷ lần thu', danger: true})) return;
         try {
-          L.voidBatch(state, p.batchId);
+          // Ghi nháp rồi mới chốt — không để lại khoản thu "ma" khi lưu lỗi.
+          const next = cloneState(state);
+          L.voidBatch(next, p.batchId);
+          S.save(next);
+          state = next;
           lastBatch = null;
           lastBatchInvoiceId = null;
-          persist(); render();
+          render();
           toast('Đã huỷ lần thu, nợ được tính lại.');
         } catch (e) { toast(e.message, 'error'); }
       });
-      right.append(voidBtn);
+      acts.append(viewBtn, voidBtn);
+      right.append(acts);
       rowP.append(badge, left, right);
       list.append(rowP);
     }
@@ -729,28 +797,255 @@ function renderInvoice(id, t) {
   }
 }
 
-function collectDialog(room, invoiceId) {
+// ---------- biên nhận giấy / bảng tiền ----------
+
+const lrow = (l, v, cls) => {
+  const r = el('div', 'lrow' + (cls ? ' ' + cls : ''));
+  r.append(el('span', 'lr-l', l), el('span', 'lr-v', v));
+  return r;
+};
+
+// Các dòng tiền của một phiếu: chỉ số điện + từng khoản + tổng phiếu.
+function invChargeRows(inv) {
+  const rows = [];
+  for (const item of inv.items ?? []) {
+    let lbl = item.label;
+    if (item.label === 'Điện' && inv.prevIndex != null) {
+      lbl = `Điện · ${idx(inv.usage)} số (${idx(inv.prevIndex)}→${idx(inv.index)})`;
+    }
+    rows.push(lrow(lbl, money(item.amount)));
+  }
+  rows.push(lrow('Tổng phiếu', money(inv.total), 'lr-total'));
+  return rows;
+}
+
+function ledgerCopyText(rc) {
+  const at = ddmmyyyy(L.vnDate(new Date(rc.at))).slice(0, 5);
+  const lines = [at];
+  for (const a of rc.allocations) {
+    const inv = invoiceOf(a.invoiceId);
+    const power = inv.items.find(item => item.label === 'Điện');
+    lines.push(`T${inv.month % 100}/${Math.floor(inv.month / 100)}`,
+      `Điện ${idx(inv.prevIndex)} → ${idx(inv.index)}${power ? ': ' + money(power.amount) : ''}`);
+    if (rc.allocations.length > 1) lines.push(`Trừ ${money(a.amount)}`);
+  }
+  const bal = rc.balanceAfter ?? L.roomOutstanding(state, rc.roomId);
+  const balLbl = rc.balanceAfter != null ? 'Còn' : 'Còn hiện tại';
+  lines.push(`Thu ${money(rc.amount)}`, `${balLbl} ${money(bal)}`);
+  return lines.join(' · ').replaceAll(' đ', '\u00a0đ');
+}
+
+// Sheet biên nhận giấy cho người thuê không dùng điện thoại: chỉ đọc,
+// một lần thu = một khối, có số dư "lúc thu" đã chốt trong ledger.
+function showLedgerSheet(batchId) {
+  let rc;
+  try { rc = L.receiptForBatch(state, batchId); }
+  catch (e) { toast(e.message, 'error'); return; }
+  if (ledgerDlg) { try { ledgerDlg.close(); } catch {} ledgerDlg = null; }
+
+  const d = document.createElement('dialog');
+  d.className = 'ledger-sheet';
+  const body = el('div', 'ledger-body');
+
+  const head = el('div', 'ledger-head');
+  head.append(el('h2', null, rc.method === 'cash' ? 'Biên nhận tiền mặt' : 'Biên nhận chuyển khoản'));
+  const room = roomOf(rc.roomId);
+  const tenant = rc.allocations
+    .map(a => invoiceOf(a.invoiceId)?.tenantName).find(Boolean);
+  head.append(el('div', 'ledger-room',
+    rc.roomCode + (tenant ? ' · ' + tenant : (room?.tenant ? ' · ' + room.tenant.name : ''))));
+  const ref = rc.batchId.replace(/^pay-/, '').slice(0, 8).toUpperCase();
+  head.append(el('div', 'ledger-date', `${ddmmyyyy(L.vnDate(new Date(rc.at)))} · Mã ${ref}`));
+  head.append(el('div', 'ledger-amount', money(rc.amount)));
+  body.append(head);
+
+  body.append(el('div', 'ledger-copy-label', 'Chép vào sổ'));
+  body.append(el('div', 'ledger-copy', ledgerCopyText(rc)));
+
+  for (const a of rc.allocations) {
+    const inv = invoiceOf(a.invoiceId);
+    if (!inv) continue;
+    const sec = el('div', 'ledger-sec');
+    sec.append(el('h3', null, L.monthLabel(inv.month)));
+    const rows = el('div');
+    for (const r of invChargeRows(inv)) rows.append(r);
+    rows.append(lrow('Trả cho kỳ này', money(a.amount), 'lr-alloc'));
+    sec.append(rows);
+    body.append(sec);
+  }
+
+  const bal = el('div', 'ledger-balance');
+  if (rc.balanceAfter !== null) {
+    bal.append(el('span', 'lb-l', 'Còn nợ ngay sau lần thu'),
+      el('span', 'lb-v', money(rc.balanceAfter)));
+  } else {
+    bal.append(el('span', 'lb-l', 'Còn nợ hiện tại'),
+      el('span', 'lb-v', money(L.roomOutstanding(state, rc.roomId))));
+  }
+  body.append(bal);
+  if (state.settings.demo) {
+    body.append(el('div', 'ledger-demo', 'Dữ liệu mẫu — không phải sổ thật.'));
+  }
+
+  const det = document.createElement('details');
+  det.className = 'ledger-guide';
+  det.append(el('summary', null, 'Cách ghi sổ 12 tháng'));
+  const last = invoiceOf(rc.allocations.at(-1).invoiceId);
+  const fixed = last.items.filter(item => item.label !== 'Điện');
+  det.append(el('p', null, `Đầu trang · Phòng ${rc.roomCode} · ${L.monthLabel(last.month)}`));
+  for (const item of fixed) det.append(lrow(item.label, money(item.amount)));
+  det.append(lrow('Tổng cố định', money(fixed.reduce((s, item) => s + item.amount, 0)), 'lr-total'));
+  if (last.electricityRate != null) det.append(lrow('Giá điện', `${idx(last.electricityRate)} đ/số`));
+  const ol = el('ol');
+  for (const s of [
+    'Khách giữ sổ giấy. Ban đầu ghi: phòng, tiền phòng, nước, Wi-Fi, rác và đơn giá điện.',
+    'Khi đổi bất kỳ giá nào, ghi giá mới và tháng bắt đầu áp dụng.',
+    'Mỗi lần thu tiền ghi một dòng: ngày, kỳ, chỉ số điện, tiền điện, số thu và số còn nợ.',
+    'Chủ trọ ký xác nhận dưới mỗi dòng thu.'
+  ]) ol.append(el('li', null, s));
+  det.append(ol);
+  body.append(det);
+
+  d.append(body);
+  const foot = el('div', 'ledger-foot');
+  foot.append(btn('Đóng', 'primary block', () => d.close()));
+  d.append(foot);
+  d.addEventListener('close', () => {
+    if (ledgerDlg === d) ledgerDlg = null;
+    d.remove();
+  });
+  document.body.append(d);
+  d.showModal();
+  ledgerDlg = d;
+}
+
+// Bảng tiền phòng cho khách xem trước khi trả: số liệu hiện tại,
+// không phải biên nhận, không tài khoản ngân hàng.
+function guestSheet(inv) {
+  const room = roomOf(inv.roomId);
+  const nodes = [];
+  const note = el('p', 'small-note',
+    `Bảng tính tiền phòng ${L.monthLabel(inv.month)} — chưa phải biên nhận.`);
+  nodes.push(note);
+  const info = el('div');
+  info.append(lrow('Phòng', room?.code ?? '—'),
+    lrow('Người thuê', inv.tenantName ?? '—'),
+    lrow('Ngày lập', ddmmyyyy(L.vnDate(new Date(inv.issuedAt)))));
+  nodes.push(info);
+  const charges = el('div');
+  for (const r of invChargeRows(inv)) charges.append(r);
+  nodes.push(charges);
+  const debt = L.priorDebt(state, inv.roomId, inv.month);
+  const got = L.paid(inv);
+  const extra = el('div');
+  if (debt > 0) extra.append(lrow('Nợ kỳ trước', money(debt)));
+  if (got > 0) extra.append(lrow('Đã thanh toán', '-' + money(got)));
+  extra.append(lrow('CẦN THANH TOÁN', money(L.amountDue(state, inv)), 'lr-total'));
+  nodes.push(extra);
+  const d = dialog('Bảng tiền phòng', nodes, [btn('Đóng', 'primary', () => d.close())]);
+  d.classList.add('ledger-sheet');
+}
+
+function collectDialog(room, invoiceId, {fromRoom = false} = {}) {
   const max = L.roomOutstanding(state, room.id);
-  const amount = numInput(max);
+  const invCtx = invoiceId ? invoiceOf(invoiceId) : null;
+  // Phiếu cũ: mặc định chỉ thu đủ tới kỳ đó; phiếu mới nhất: toàn bộ nợ phòng.
+  const def = invCtx ? Math.min(L.amountDue(state, invCtx), max) : max;
+  const unpaidCount = state.invoices
+    .filter(i => i.roomId === room.id && L.remaining(i) > 0).length;
+
+  const amount = document.createElement('input');
+  amount.type = 'text';
+  amount.inputMode = 'numeric';
+  amount.autocomplete = 'off';
+  amount.value = String(def);
+  amount.setAttribute('aria-label', 'Số tiền thu');
+
   const methodCash = document.createElement('input');
   methodCash.type = 'radio'; methodCash.name = 'method'; methodCash.value = 'cash'; methodCash.checked = true;
   const methodTr = document.createElement('input');
   methodTr.type = 'radio'; methodTr.name = 'method'; methodTr.value = 'transfer';
-  const lCash = el('label', 'radio'); lCash.append(methodCash, 'Tiền mặt');
-  const lTr = el('label', 'radio'); lTr.append(methodTr, 'Chuyển khoản');
+  const cashTile = el('label', 'pay-tile');
+  const cashBadge = el('span', 'ic-badge'); cashBadge.innerHTML = ICONS.cash;
+  cashTile.append(methodCash, cashBadge, document.createTextNode('Tiền mặt'));
+  const trTile = el('label', 'pay-tile');
+  const trBadge = el('span', 'ic-badge neutral'); trBadge.innerHTML = ICONS.wallet;
+  trTile.append(methodTr, trBadge, document.createTextNode('Chuyển khoản'));
+  const methods = el('div', 'pay-methods');
+  methods.append(cashTile, trTile);
+
+  const preview = el('div', 'money-preview');
+  preview.setAttribute('aria-live', 'polite');
+  const pvAmt = el('div', 'mp-row');
+  const pvLeft = el('div', 'mp-row mp-total');
+  preview.append(pvAmt, pvLeft);
+
   const err = el('p', 'feedback error'); err.hidden = true;
+  const msgs = [];
+  if (unpaidCount > 1 && invCtx && L.remaining(invCtx) > 0) {
+    msgs.push(`Phiếu ${L.monthLabel(invCtx.month)} còn ${money(L.remaining(invCtx))}.`);
+  }
+  msgs.push(`Tổng nợ phòng: ${money(max)}.`);
+  if (unpaidCount > 1) msgs.push('Trừ nợ kỳ cũ trước.');
+  const ok = btn('Xác nhận', 'primary');
   const d = dialog('Thu tiền phòng ' + room.code,
-    [el('p', 'sheet-msg', `Còn nợ ${money(max)}`), field('Số tiền thu', amount), lCash, lTr, err],
-    [btn('Huỷ bỏ', 'ghost'), btn('Xác nhận', 'primary')]);
-  const [cancel, ok] = d.querySelectorAll('.btn-row .btn');
+    [el('p', 'sheet-msg', msgs.join(' ')), field('Số tiền thu (đ)', amount), preview, methods, err],
+    [btn('Huỷ bỏ', 'ghost'), ok]);
+  const [cancel] = d.querySelectorAll('.btn-row .btn');
   cancel.addEventListener('click', () => d.close());
+
+  function refreshPreview() {
+    const raw = amount.value.trim();
+    const n = /^\d+$/.test(raw) ? Number(raw) : NaN;
+    const valid = Number.isSafeInteger(n) && n > 0 && n <= max;
+    ok.disabled = !valid;
+    pvAmt.replaceChildren(
+      el('span', null, 'Số tiền thu'),
+      el('strong', null, /^\d+$/.test(raw) && Number.isSafeInteger(n) ? money(n) : raw || '—'));
+    if (!/^\d+$/.test(raw) || !Number.isSafeInteger(n) || n <= 0) {
+      pvLeft.replaceChildren(el('span', null, 'Nhập số tiền bằng chữ số.'));
+    } else if (n > max) {
+      pvLeft.replaceChildren(el('span', null, 'Số tiền lớn hơn số còn nợ.'));
+    } else {
+      pvLeft.replaceChildren(
+        el('span', null, 'Còn lại sau khi thu'),
+        el('strong', null, money(max - n)));
+    }
+  }
+  amount.addEventListener('input', refreshPreview);
+  refreshPreview();
+
   ok.addEventListener('click', () => {
+    const raw = amount.value.trim();
+    const n = /^\d+$/.test(raw) ? Number(raw) : NaN;
+    if (!Number.isSafeInteger(n) || n <= 0) {
+      err.textContent = 'Nhập số tiền hợp lệ (chỉ chữ số).'; err.hidden = false; return;
+    }
+    if (n > max) {
+      err.textContent = 'Số tiền lớn hơn số còn nợ.'; err.hidden = false; return;
+    }
+    err.hidden = true;
+    ok.disabled = true;
+    cancel.disabled = true;
     try {
-      const batch = L.collect(state, room.id, intOf(amount), methodTr.checked ? 'transfer' : 'cash', new Date());
+      // Lưu bản ghi TRƯỚC khi báo thành công: nếu save lỗi không có khoản thu "ma".
+      const next = cloneState(state);
+      const batch = L.collect(next, room.id, n, methodTr.checked ? 'transfer' : 'cash', new Date());
+      S.save(next);
+      state = next;
       lastBatch = batch;
-      lastBatchInvoiceId = invoiceId;
-      persist(); d.close(); render();
-    } catch (e) { err.textContent = e.message; err.hidden = false; }
+      lastBatchInvoiceId = invoiceId ?? null;
+      const method = batch.method;
+      d.close();
+      // Thu tiền mặt -> mở ngay tờ biên nhận giấy để ghi vào sổ.
+      if (method === 'cash') pendingLedgerSheet = batch.batchId;
+      if (fromRoom && invoiceId) go('/invoice/' + invoiceId);   // hashchange -> render()
+      else render();
+    } catch (e) {
+      ok.disabled = false;
+      cancel.disabled = false;
+      err.textContent = e.message; err.hidden = false;
+    }
   });
 }
 
@@ -870,8 +1165,7 @@ function renderSettings() {
   const acc = textInput(state.settings.bank?.account ?? '', {inputMode: 'numeric', autocomplete: 'off', placeholder: 'Số tài khoản'});
   const holder = textInput(state.settings.bank?.holder ?? '', {autocomplete: 'off', placeholder: 'TÊN CHỦ TÀI KHOẢN'});
   holder.addEventListener('input', () => {
-    holder.value = holder.value.normalize('NFD').replace(/[̀-ͯ]/g, '')
-      .replace(/đ/g, 'd').replace(/Đ/g, 'D').toUpperCase().replace(/[^A-Z0-9 ]/g, '');
+    holder.value = fold(holder.value).toUpperCase().replace(/[^A-Z0-9 ]/g, '');
   });
   if (state.settings.bank) sel.value = state.settings.bank.bin;
   const err = el('p', 'feedback error'); err.hidden = true;
@@ -984,10 +1278,7 @@ function renderSettings() {
   view.append(install);
 }
 
-const asciiHolder = s => String(s).normalize('NFD')
-  .replace(/[̀-ͯ]/g, '')
-  .replace(/đ/g, 'd').replace(/Đ/g, 'D')
-  .toUpperCase().replace(/[^A-Z0-9 ]/g, '').trim();
+const asciiHolder = s => fold(s).toUpperCase().replace(/[^A-Z0-9 ]/g, '').trim();
 
 function renderSetupLink(params) {
   const bin = params.get('bin') ?? '';
@@ -1033,6 +1324,13 @@ function render() {
   const t = today();
   const m = currentMonth();
   renderToken++;
+  const routeKey = seg.join('/') + '?' + (location.hash.split('?')[1] ?? '');
+  // Đổi route thì đóng sheet biên nhận đang mở — không để sheet lơ lửng trên trang khác.
+  if (ledgerDlg && routeKey !== lastRouteKey) {
+    try { ledgerDlg.close(); } catch {}
+    ledgerDlg = null;
+  }
+  lastRouteKey = routeKey;
   if (photoURL) { URL.revokeObjectURL(photoURL); photoURL = null; }
   for (const u of objectURLs) URL.revokeObjectURL(u);
   objectURLs = [];
@@ -1044,6 +1342,7 @@ function render() {
   demoBanner.hidden = !state.settings.demo;
   monthChip.textContent = L.monthLabel(m);
   const tab = seg[0] === 'debts' ? 'debts' : seg[0] === 'settings' ? 'settings' : 'home';
+  view.dataset.page = seg.length ? 'sub' : 'home';
   document.querySelectorAll('.tabbar a').forEach(a => {
     a.classList.toggle('active', a.dataset.tab === tab);
   });
@@ -1057,6 +1356,12 @@ function render() {
     else renderHome(m, t);
   } catch (e) {
     view.append(el('p', 'feedback error', e.message));
+  }
+  if (pendingLedgerSheet) {
+    const bid = pendingLedgerSheet;
+    pendingLedgerSheet = null;
+    try { showLedgerSheet(bid); }
+    catch (e) { toast(e.message, 'error'); }
   }
 }
 

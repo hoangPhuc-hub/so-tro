@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1f7a4d">
+  <meta name="theme-color" content="#08665e">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="manifest" href="./app.webmanifest">
@@ -19,6 +19,11 @@
         <div class="brand"><img alt="" src="./icon-192.png" width="30" height="30"><span>Sổ Trọ</span></div>
         <span class="month-chip" id="month-chip"></span>
       </div>
+      <nav class="tabbar" aria-label="Điều hướng chính">
+        <a href="#/" data-tab="home" data-icon="home"><span>Phòng</span></a>
+        <a href="#/debts" data-tab="debts" data-icon="wallet"><span>Công nợ</span></a>
+        <a href="#/settings" data-tab="settings" data-icon="gear"><span>Cài đặt</span></a>
+      </nav>
     </header>
 
     <div id="demo-banner" class="demo-banner" hidden>
@@ -27,12 +32,6 @@
     </div>
 
     <main id="view" class="view"></main>
-
-    <nav class="tabbar" aria-label="Điều hướng chính">
-      <a href="#/" data-tab="home" data-icon="home"><span>Phòng</span></a>
-      <a href="#/debts" data-tab="debts" data-icon="wallet"><span>Công nợ</span></a>
-      <a href="#/settings" data-tab="settings" data-icon="gear"><span>Cài đặt</span></a>
-    </nav>
   </div>
 
   <div id="toast-root" aria-live="polite"></div>

@@ -1,6 +1,7 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createRequire } from 'node:module';
 import { PNG } from 'pngjs';
 import * as L from '../../public/ledger.js';
@@ -11,8 +12,10 @@ const require = createRequire(import.meta.url);
 const jsQR = require('jsqr');
 
 const BASE = 'http://localhost:8766';
-const ART = new URL('../../artifacts/', import.meta.url).pathname;
-mkdirSync(ART, {recursive: true});
+// Mỗi lần chạy một thư mục artifacts mới — không ghi đè kết quả cũ.
+const ARTROOT = new URL('../../artifacts/', import.meta.url).pathname;
+mkdirSync(ARTROOT, {recursive: true});
+const ART = mkdtempSync(join(ARTROOT, 'smoke-')) + '/';
 
 const errors = [];
 const browser = await chromium.launch();
@@ -27,7 +30,7 @@ const noToasts = () => page.waitForFunction(
 const shot = async name => {
   await noToasts();
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.screenshot({path: ART + name + '.png', fullPage: false});
+  await page.screenshot({path: ART + name + '.png', animations: 'disabled'});
 };
 const shotBottom = async name => {
   await noToasts();
@@ -45,6 +48,12 @@ const waitReceipt = () => page.waitForFunction(() => {
   const imgs = document.querySelectorAll('img.slip');
   return imgs.length >= 2 && imgs[1].src.startsWith('blob:');
 });
+// Sau mỗi lần thu tiền mặt app tự mở tờ biên nhận giấy — đóng lại để đi tiếp.
+const closeLedgerSheet = async () => {
+  await page.waitForSelector('dialog.ledger-sheet');
+  await page.locator('dialog.ledger-sheet')
+    .getByRole('button', {name: 'Đóng', exact: true}).click();
+};
 const tab = name => page.getByLabel('Điều hướng chính').getByRole('link', {name});
 
 try {
@@ -107,9 +116,10 @@ try {
   await page.getByRole('button', {name: 'Thu tiền'}).click();
   const dlg = page.locator('dialog');
   await shotDialog('05-collect-sheet');
-  await dlg.locator('input[type="number"]').fill('500000');
+  await dlg.locator('input[inputmode="numeric"]').fill('500000');
   await dlg.getByRole('button', {name: 'Xác nhận'}).click();
   await waitReceipt();
+  await closeLedgerSheet();
   await shot('06-receipt');
 
   // 7b. Void the payment via confirm sheet, outstanding back to full, collect again
@@ -121,9 +131,10 @@ try {
   await page.waitForSelector('text=Cần thu 1.782.000');
   await page.waitForSelector('text=Chưa thu tiền cho phiếu này.');
   await page.getByRole('button', {name: 'Thu tiền'}).click();
-  await page.locator('dialog input[type="number"]').fill('500000');
+  await page.locator('dialog input[inputmode="numeric"]').fill('500000');
   await page.locator('dialog').getByRole('button', {name: 'Xác nhận'}).click();
   await waitReceipt();
+  await closeLedgerSheet();
 
   // 8. Công nợ page shows collected amount
   await tab('Công nợ').click();

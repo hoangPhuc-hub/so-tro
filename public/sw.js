@@ -1,7 +1,8 @@
-const VERSION = 'sotro-web-v3';
+const VERSION = 'sotro-web-v4';
 const SHELL = [
   './', './index.html', './style.css', './app.js', './ledger.js', './store.js',
   './receipt.js', './ocr.js', './vietqr.js', './banks.js', './app.webmanifest',
+  './day-phong.svg',
   './icon-192.png', './icon-512.png', './apple-touch-icon-180.png',
   './vendor/qrcode.js', './vendor/tesseract.min.js', './vendor/worker.min.js',
   './vendor/tesseract-core-lstm.wasm.js', './vendor/tesseract-core-simd-lstm.wasm.js',
