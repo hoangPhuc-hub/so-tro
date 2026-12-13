@@ -1,5 +1,7 @@
 # Sổ Trọ (web)
 
+[Mở Sổ Trọ](https://hoangphuc-hub.github.io/so-tro/) · [Giấy phép MIT](LICENSE)
+
 PWA quản lý phòng trọ: chụp công tơ điện, lập phiếu thu kèm mã VietQR, gửi ảnh
 qua Zalo, ghi thu tiền, theo dõi công nợ. Dữ liệu lưu trên máy (localStorage),
 sao lưu/khôi phục bằng tệp JSON. Không cần máy chủ, không cần in ấn.
@@ -48,3 +50,9 @@ npx playwright install chromium
 npm run e2e              # smoke test trình duyệt, cần server đang chạy ở :8766
 node tests/e2e/cash.mjs  # luồng thu tiền mặt + biên nhận giấy + offline PWA
 ```
+
+## Giấy phép
+
+Mã nguồn và tài liệu do tác giả Sổ Trọ viết được phát hành theo [MIT](LICENSE).
+Thư viện và dữ liệu của bên thứ ba trong `public/vendor/` giữ nguyên giấy phép
+của từng dự án.
